@@ -13,7 +13,7 @@ export async function upvoteIssueController(
       });
     }
 
-    const { issueId } = req.params;
+    const { issueId } = req.params as { issueId: string };
 
     if (!issueId) {
       return res.status(400).json({

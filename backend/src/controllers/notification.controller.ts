@@ -33,7 +33,7 @@ export async function markNotificationAsReadController(
 ) {
   try {
     const userId = req.user!.userId;
-    const { notificationId } = req.params;
+    const { notificationId } = req.params as { notificationId: string };
 
     await markNotificationAsRead(notificationId, userId);
 

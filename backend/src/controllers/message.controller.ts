@@ -43,7 +43,7 @@ export async function getIssueMessagesController(
     }
 
     const messages = await getIssueMessages(
-      req.params.issueId,
+      req.params.issueId as string,
       req.user.userId,
       req.user.role
     );
@@ -84,7 +84,7 @@ export async function sendIssueMessageController(
     }
 
     const message = await sendIssueMessage(
-      req.params.issueId,
+      req.params.issueId as string,
       req.user.userId,
       req.user.role,
       text.trim()

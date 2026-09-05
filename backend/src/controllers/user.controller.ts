@@ -12,7 +12,7 @@ export async function verifyUserController(
   res: Response
 ) {
   try {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     const { verified } = req.body;
 
     if (typeof verified !== "boolean") {
@@ -81,7 +81,7 @@ export async function changeUserRoleController(
       });
     }
 
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     const { role } = req.body;
 
     const validRoles = ["CITIZEN", "AUTHORITY", "ADMIN"];

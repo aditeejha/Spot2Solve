@@ -19,7 +19,7 @@ export async function withdrawComplaintController(
       });
     }
 
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
 
     await withdrawComplaint(id, req.user.userId);
 
@@ -406,7 +406,7 @@ export async function getComplaintByIdController(
       });
     }
 
-    const { id } = req.params;
+    const { id } = req.params as { id: string };
 
     if (!id) {
       return res.status(400).json({
@@ -452,7 +452,7 @@ export async function verifyComplaintResolutionController(
       });
     }
 
-    const { complaintId } = req.params;
+    const { complaintId } = req.params as { complaintId: string };
     const { approved, note, stars } = req.body;
 
     if (!complaintId) {

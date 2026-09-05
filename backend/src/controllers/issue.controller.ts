@@ -21,7 +21,7 @@ export async function markDuplicateController(
       });
     }
 
-    const { issueId } = req.params;
+    const { issueId } = req.params as { issueId: string };
     const { originalIssueId } = req.body;
 
     if (!originalIssueId) {
@@ -201,7 +201,7 @@ export async function getIssueByIdController(
   res: Response
 ) {
   try {
-    const { issueId } = req.params;
+    const { issueId } = req.params as { issueId: string };
 
     if (!issueId) {
       return res.status(400).json({
@@ -246,7 +246,7 @@ export async function updateIssueStatusController(
       });
     }
 
-    const { issueId } = req.params;
+    const { issueId } = req.params as { issueId: string };
     const { status, note } = req.body;
 
     if (!issueId) {

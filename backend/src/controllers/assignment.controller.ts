@@ -22,7 +22,7 @@ export async function addProgressUpdateController(
       });
     }
 
-    const { assignmentId } = req.params;
+    const { assignmentId } = req.params as { assignmentId: string };
     const { note } = req.body;
 
     if (!note || !note.trim()) {
@@ -176,7 +176,7 @@ export async function acceptAssignmentController(
       });
     }
 
-    const { assignmentId } = req.params;
+    const { assignmentId } = req.params as { assignmentId: string };
 
     const assignment = await acceptAssignment(
       assignmentId,
@@ -233,7 +233,7 @@ export async function startAssignmentController(
       });
     }
 
-    const { assignmentId } = req.params;
+    const { assignmentId } = req.params as { assignmentId: string };
 
     const issue = await startAssignment(
       assignmentId,
@@ -298,7 +298,7 @@ export async function resolveAssignmentController(
       });
     }
 
-    const { assignmentId } = req.params;
+    const { assignmentId } = req.params as { assignmentId: string };
     const { note } = req.body;
 
     let resolutionImageUrl: string | undefined;

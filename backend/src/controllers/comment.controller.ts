@@ -10,7 +10,7 @@ export async function getIssueCommentsController(
   res: Response
 ) {
   try {
-    const { issueId } = req.params;
+    const { issueId } = req.params as { issueId: string };
 
     const comments = await getIssueComments(issueId);
 
@@ -37,7 +37,7 @@ export async function createCommentController(
       });
     }
 
-    const { issueId } = req.params;
+    const { issueId } = req.params as { issueId: string };
     const { text } = req.body;
 
     if (
