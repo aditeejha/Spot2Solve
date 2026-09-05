@@ -1,0 +1,371 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────
+// USER
+// ─────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CITIZEN)
+  points       Int      @default(0)
+
+  avatarUrl    String?
+  bio          String?
+  ward         String?
+
+  // Staff accounts start unverified until an admin approves them
+  isVerified   Boolean  @default(true)
+
+  // Authority-only identity fields
+  employeeId   String?  @unique
+  designation  String?
+  phone        String?
+  departmentId String?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department       Department?        @relation(fields: [departmentId], references: [id])
+  complaints       Complaint[]
+  upvotes          Upvote[]
+  statusUpdates    StatusHistory[]
+  assignments      Assignment[]       @relation("AssignedOfficer")
+  notifications    Notification[]
+  verifications    ResolutionVerification[]
+  comments         Comment[]
+  messages         Message[]
+}
+
+// ─────────────────────────────────────────────
+// ISSUE
+// Represents the actual real-world civic problem
+// ─────────────────────────────────────────────
+
+model Issue {
+  id            String       @id @default(cuid())
+  title         String
+  description   String?
+  category      IssueCategory
+  severity      Severity
+  status        IssueStatus  @default(REPORTED)
+
+  isEmergency   Boolean @default(false)
+  reopenCount   Int     @default(0)
+
+  latitude      Float
+  longitude     Float
+  address       String?
+
+  aiConfidence  Float?
+
+  resolutionImageUrl String?
+
+  departmentId  String?
+  wardId        String?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  department    Department?      @relation(fields: [departmentId], references: [id])
+  ward          Ward?            @relation(fields: [wardId], references: [id])
+  complaints    Complaint[]
+  assignments   Assignment[]
+  upvotes       Upvote[]
+  statusHistory StatusHistory[]
+  sla           SLA?
+  escalations   Escalation[]
+  verification  ResolutionVerification?
+  comments      Comment[]
+  messages      Message[]
+}
+
+// ─────────────────────────────────────────────
+// COMPLAINT
+// Individual citizen report
+// ─────────────────────────────────────────────
+
+model Complaint {
+  id          String   @id @default(cuid())
+
+  citizenId   String?
+  issueId     String
+
+  imageUrl    String
+  photos      String[] @default([])
+  audioUrl    String?
+  description String?
+
+  latitude    Float
+  longitude   Float
+
+  createdAt   DateTime @default(now())
+
+  citizen     User?  @relation(fields: [citizenId], references: [id])
+  issue       Issue  @relation(fields: [issueId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// DEPARTMENT
+// ─────────────────────────────────────────────
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  issues        Issue[]
+  assignments   Assignment[]
+  authorities   User[]
+  categoryRules CategoryRule[]
+}
+
+// ─────────────────────────────────────────────
+// AUTO-ASSIGNMENT RULE
+// Maps an issue category to a default department
+// ─────────────────────────────────────────────
+
+model CategoryRule {
+  id           String        @id @default(cuid())
+  category     IssueCategory @unique
+  departmentId String
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department   Department @relation(fields: [departmentId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// WARD / ZONE
+// ─────────────────────────────────────────────
+
+model Ward {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  issues      Issue[]
+  assignments Assignment[]
+}
+
+// ─────────────────────────────────────────────
+// AUTHORITY ASSIGNMENT
+// ─────────────────────────────────────────────
+
+model Assignment {
+  id           String   @id @default(cuid())
+
+  issueId      String
+  authorityId  String
+  departmentId String?
+  wardId       String?
+
+  assignedAt   DateTime @default(now())
+  acceptedAt   DateTime?
+  completedAt  DateTime?
+
+  issue        Issue       @relation(fields: [issueId], references: [id])
+  authority    User        @relation("AssignedOfficer", fields: [authorityId], references: [id])
+  department   Department? @relation(fields: [departmentId], references: [id])
+  ward         Ward?       @relation(fields: [wardId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// UPVOTE
+// Citizens can support serious issues
+// ─────────────────────────────────────────────
+
+model Upvote {
+  id        String   @id @default(cuid())
+  userId    String
+  issueId   String
+  createdAt DateTime @default(now())
+
+  user      User  @relation(fields: [userId], references: [id])
+  issue     Issue @relation(fields: [issueId], references: [id])
+
+  @@unique([userId, issueId])
+}
+
+// ─────────────────────────────────────────────
+// STATUS HISTORY
+// Keeps complete issue timeline
+// ─────────────────────────────────────────────
+
+model StatusHistory {
+  id        String      @id @default(cuid())
+  issueId   String
+  changedBy String?
+  status    IssueStatus
+  note      String?
+  imageUrl  String?
+  createdAt DateTime    @default(now())
+
+  issue     Issue @relation(fields: [issueId], references: [id])
+  user      User? @relation(fields: [changedBy], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// SLA
+// Resolution deadline for an issue
+// ─────────────────────────────────────────────
+
+model SLA {
+  id          String   @id @default(cuid())
+  issueId     String   @unique
+
+  durationMin Int
+  deadline    DateTime
+
+  breached    Boolean  @default(false)
+  breachedAt  DateTime?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  issue       Issue @relation(fields: [issueId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// ESCALATION
+// ─────────────────────────────────────────────
+
+model Escalation {
+  id          String   @id @default(cuid())
+
+  issueId     String
+  level       Int
+  reason      String
+
+  escalatedAt DateTime @default(now())
+  resolvedAt  DateTime?
+
+  issue       Issue @relation(fields: [issueId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// COMMENT
+// ─────────────────────────────────────────────
+
+model Comment {
+  id        String   @id @default(cuid())
+
+  issueId   String
+  userId    String
+  text      String
+
+  createdAt DateTime @default(now())
+
+  issue     Issue @relation(fields: [issueId], references: [id])
+  user      User  @relation(fields: [userId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// NOTIFICATION
+// ─────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+
+  user      User @relation(fields: [userId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// RESOLUTION VERIFICATION
+// Citizen verifies whether the issue was actually fixed
+// ─────────────────────────────────────────────
+
+model ResolutionVerification {
+  id          String   @id @default(cuid())
+
+  issueId     String   @unique
+  citizenId   String
+
+  verified    Boolean
+  comment     String?
+  stars       Int?
+  createdAt   DateTime @default(now())
+
+  issue       Issue @relation(fields: [issueId], references: [id])
+  citizen     User  @relation(fields: [citizenId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// MESSAGE
+// Private thread between the complainants and
+// the assigned authority on an issue
+// ─────────────────────────────────────────────
+
+model Message {
+  id        String   @id @default(cuid())
+
+  issueId   String
+  senderId  String
+  text      String
+
+  createdAt DateTime @default(now())
+
+  issue     Issue @relation(fields: [issueId], references: [id])
+  sender    User  @relation(fields: [senderId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum Role {
+  CITIZEN
+  AUTHORITY
+  ADMIN
+}
+
+enum IssueCategory {
+  ROAD_DAMAGE
+  STREETLIGHT
+  GARBAGE
+  WATER_LEAKAGE
+  DRAINAGE
+  OTHER
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IssueStatus {
+  REPORTED
+  AI_VERIFIED
+  ASSIGNED
+  ACKNOWLEDGED
+  IN_PROGRESS
+  RESOLVED
+  CITIZEN_VERIFICATION
+  CLOSED
+  DUPLICATE
+  SLA_BREACHED
+  ESCALATED
+  REOPENED
+}

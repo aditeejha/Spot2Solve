@@ -1,0 +1,18 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const auth_middleware_1 = require("../middleware/auth.middleware");
+const role_middleware_1 = require("../middleware/role.middleware");
+const dashboard_controller_1 = require("../controllers/dashboard.controller");
+const router = (0, express_1.Router)();
+router.get("/stats", auth_middleware_1.authenticate, (0, role_middleware_1.authorizeRoles)("ADMIN", "AUTHORITY"), dashboard_controller_1.getDashboardStatsController);
+router.get("/analytics", auth_middleware_1.authenticate, (0, role_middleware_1.authorizeRoles)("ADMIN"), dashboard_controller_1.getAnalyticsController);
+router.get("/leaderboard", dashboard_controller_1.getLeaderboardController);
+router.get("/export/issues.csv", auth_middleware_1.authenticate, (0, role_middleware_1.authorizeRoles)("ADMIN"), dashboard_controller_1.exportIssuesCSVController);
+router.get("/my-impact", auth_middleware_1.authenticate, dashboard_controller_1.getMyImpactController);
+router.get("/my-performance", auth_middleware_1.authenticate, (0, role_middleware_1.authorizeRoles)("AUTHORITY", "ADMIN"), dashboard_controller_1.getMyPerformanceController);
+router.get("/audit", auth_middleware_1.authenticate, (0, role_middleware_1.authorizeRoles)("ADMIN"), dashboard_controller_1.getAuditLogController);
+router.get("/public-stats", dashboard_controller_1.getPublicStatsController);
+router.get("/my-badges", auth_middleware_1.authenticate, dashboard_controller_1.getMyBadgesController);
+router.get("/chronic", auth_middleware_1.authenticate, (0, role_middleware_1.authorizeRoles)("ADMIN"), dashboard_controller_1.getChronicIssuesController);
+exports.default = router;
