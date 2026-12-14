@@ -2,6 +2,25 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { prisma } from "../lib/prisma";
 
+function signAuthToken(userId: string, role: string) {
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!jwtSecret) {
+    throw new Error("JWT_SECRET_NOT_CONFIGURED");
+  }
+
+  return jwt.sign(
+    {
+      userId,
+      role,
+    },
+    jwtSecret,
+    {
+      expiresIn: "7d",
+    }
+  );
+}
+
 export async function registerUser(
   name: string,
   email: string,
@@ -28,11 +47,21 @@ export async function registerUser(
       name: true,
       email: true,
       role: true,
+      points: true,
+      avatarUrl: true,
+      bio: true,
+      ward: true,
+      phone: true,
+      employeeId: true,
+      designation: true,
       createdAt: true,
     },
   });
 
-  return user;
+  // Citizens are verified on creation, so sign them in straight away.
+  const token = signAuthToken(user.id, user.role);
+
+  return { token, user };
 }
 
 interface AuthoritySignup {
@@ -152,22 +181,7 @@ export async function loginUser(
     throw new Error("ACCOUNT_PENDING_APPROVAL");
   }
 
-  const jwtSecret = process.env.JWT_SECRET;
-
-  if (!jwtSecret) {
-    throw new Error("JWT_SECRET_NOT_CONFIGURED");
-  }
-
-  const token = jwt.sign(
-    {
-      userId: user.id,
-      role: user.role,
-    },
-    jwtSecret,
-    {
-      expiresIn: "7d",
-    }
-  );
+  const token = signAuthToken(user.id, user.role);
 
   return {
     token,

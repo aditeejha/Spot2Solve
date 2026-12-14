@@ -214,11 +214,11 @@ export async function register(req: Request, res: Response) {
       });
     }
 
-    const user = await registerUser(name, email, password);
+    const result = await registerUser(name, email, password);
 
     return res.status(201).json({
       message: "Registration successful",
-      user,
+      ...result,
     });
   } catch (error) {
     if (error instanceof Error && error.message === "EMAIL_ALREADY_EXISTS") {

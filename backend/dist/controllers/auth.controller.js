@@ -146,10 +146,10 @@ async function register(req, res) {
                 message: "Name, email and password are required",
             });
         }
-        const user = await (0, auth_service_1.registerUser)(name, email, password);
+        const result = await (0, auth_service_1.registerUser)(name, email, password);
         return res.status(201).json({
             message: "Registration successful",
-            user,
+            ...result,
         });
     }
     catch (error) {

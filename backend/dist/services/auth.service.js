@@ -12,6 +12,18 @@ exports.changePassword = changePassword;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const prisma_1 = require("../lib/prisma");
+function signAuthToken(userId, role) {
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+        throw new Error("JWT_SECRET_NOT_CONFIGURED");
+    }
+    return jsonwebtoken_1.default.sign({
+        userId,
+        role,
+    }, jwtSecret, {
+        expiresIn: "7d",
+    });
+}
 async function registerUser(name, email, password) {
     const existingUser = await prisma_1.prisma.user.findUnique({
         where: { email },
@@ -31,10 +43,19 @@ async function registerUser(name, email, password) {
             name: true,
             email: true,
             role: true,
+            points: true,
+            avatarUrl: true,
+            bio: true,
+            ward: true,
+            phone: true,
+            employeeId: true,
+            designation: true,
             createdAt: true,
         },
     });
-    return user;
+    // Citizens are verified on creation, so sign them in straight away.
+    const token = signAuthToken(user.id, user.role);
+    return { token, user };
 }
 // Authority self-signup: the account is created but stays
 // unverified until an admin approves it, so nobody can grant
@@ -114,16 +135,7 @@ async function loginUser(email, password) {
     if (!user.isVerified) {
         throw new Error("ACCOUNT_PENDING_APPROVAL");
     }
-    const jwtSecret = process.env.JWT_SECRET;
-    if (!jwtSecret) {
-        throw new Error("JWT_SECRET_NOT_CONFIGURED");
-    }
-    const token = jsonwebtoken_1.default.sign({
-        userId: user.id,
-        role: user.role,
-    }, jwtSecret, {
-        expiresIn: "7d",
-    });
+    const token = signAuthToken(user.id, user.role);
     return {
         token,
         user: {
